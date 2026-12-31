@@ -1,0 +1,56 @@
+services:
+  backend:
+    build:
+      context: ./backend
+    container_name: trip-planner-backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+    expose:
+      - "8000"
+    networks:
+      - trip-net
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 1536M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE_URL: ""
+        VITE_AMAP_WEB_JS_KEY: "${VITE_AMAP_WEB_JS_KEY}"
+        VITE_AMAP_WEB_KEY: "${VITE_AMAP_WEB_KEY:-}"
+    container_name: trip-planner-frontend
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - trip-net
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  trip-net:
+    driver: bridge
